@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Owner-Occ Acquisition & Financing Calculator | DTCRE</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --brand-navy: #0b2545;
+    --brand-blue: #13315c;
+    --brand-accent: #1d6fb8;
+    --brand-gold: #c9a227;
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --border: #e3e7ee;
+    --text: #1a1f2c;
+    --muted: #5b6677;
+    --good: #137a3d;
+    --bad: #b3261e;
+    --hl: #fffbe6;
+    --shadow: 0 1px 3px rgba(15,23,42,0.06), 0 4px 16px rgba(15,23,42,0.06);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    color: var(--text); background: var(--bg);
+    line-height: 1.45; font-size: 14px;
+  }
+  header.app-header {
+    background: linear-gradient(135deg, var(--brand-navy) 0%, var(--brand-blue) 100%);
+    color: #fff; padding: 24px 32px; box-shadow: var(--shadow);
+  }
+  header.app-header .row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  header.app-header h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: 0.3px; }
+  header.app-header .sub { font-size: 13px; opacity: 0.85; margin-top: 2px; }
+  header.app-header .actions button {
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25);
+    color: #fff; padding: 8px 14px; border-radius: 6px; cursor: pointer;
+    font-size: 13px; margin-left: 6px; transition: background 0.15s;
+  }
+  header.app-header .actions button:hover { background: rgba(255,255,255,0.22); }
+  header.app-header .actions button.primary { background: var(--brand-gold); border-color: var(--brand-gold); color: #1a1f2c; font-weight: 600; }
+
+  /* Print-only banner */
+  .print-banner { display: none; }
+
+  main { max-width: 1280px; margin: 0 auto; padding: 24px; }
+  .grid { display: grid; gap: 20px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    box-shadow: var(--shadow); overflow: hidden; margin-bottom: 20px;
+  }
+  .card-header {
+    background: var(--brand-navy); color: #fff; padding: 12px 18px;
+    font-weight: 600; font-size: 14px; letter-spacing: 0.4px;
+    text-transform: uppercase; border-bottom: 3px solid var(--brand-gold);
+  }
+  .card-body { padding: 18px; }
+  .field { display: grid; grid-template-columns: 1fr 1.1fr; gap: 10px; align-items: center;
+    padding: 7px 0; border-bottom: 1px dashed var(--border); }
+  .field:last-child { border-bottom: none; }
+  .field label { color: var(--muted); font-size: 13px; }
+  .field input, .field select {
+    width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px;
+    font-size: 14px; font-family: inherit; background: #fff; color: var(--text);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .field input:focus, .field select:focus {
+    outline: none; border-color: var(--brand-accent);
+    box-shadow: 0 0 0 3px rgba(29, 111, 184, 0.15);
+  }
+  .field .input-wrap { position: relative; display: flex; align-items: center; }
+  .field .prefix, .field .suffix {
+    position: absolute; color: var(--muted); font-size: 13px; pointer-events: none;
+  }
+  .field .prefix { left: 10px; }
+  .field .suffix { right: 10px; }
+  .field .input-wrap.with-prefix input { padding-left: 22px; }
+  .field .input-wrap.with-suffix input { padding-right: 60px; }
+
+  .summary-row {
+    display: flex; justify-content: space-between; padding: 8px 0;
+    border-bottom: 1px dashed var(--border); font-size: 14px; gap: 12px;
+  }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-row .label { color: var(--muted); }
+  .summary-row .value { font-weight: 600; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; text-align: right; }
+  .summary-row.highlight { background: var(--hl); padding: 10px 12px; border-radius: 6px;
+    border-bottom: none; margin-top: 6px; }
+  .summary-row.highlight .value { color: var(--brand-blue); font-size: 15px; }
+
+  .tabs { display: flex; border-bottom: 1px solid var(--border); }
+  .tab {
+    padding: 10px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
+    border-bottom: 3px solid transparent; color: var(--muted);
+  }
+  .tab.active { color: var(--brand-navy); border-bottom-color: var(--brand-gold); background: var(--bg); }
+
+  table.amort {
+    width: 100%; border-collapse: collapse; font-size: 12.5px;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  table.amort thead th {
+    background: var(--brand-navy); color: #fff; padding: 8px 10px; text-align: right;
+    position: sticky; top: 0; font-weight: 500;
+  }
+  table.amort thead th:nth-child(-n+3) { text-align: left; }
+  table.amort tbody td { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: right; }
+  table.amort tbody td:nth-child(-n+3) { text-align: left; }
+  table.amort tbody tr:nth-child(even) { background: #fafbfd; }
+  table.amort tbody tr.year-end { border-bottom: 2px solid var(--brand-gold); }
+  .table-wrap { max-height: 540px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+
+  /* Charts */
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 980px) { .charts-grid { grid-template-columns: 1fr; } }
+  .chart-wrap { position: relative; height: 320px; padding: 14px; }
+  .chart-wrap.tall { height: 360px; }
+  .chart-title { font-size: 12px; font-weight: 700; text-transform: uppercase;
+    color: var(--brand-blue); letter-spacing: 0.5px; margin-bottom: 6px; }
+
+  /* Property hero (shown on print + screen) */
+  .hero-card { padding: 18px 24px; }
+  .hero-title { font-size: 18px; font-weight: 700; color: var(--brand-navy); }
+  .hero-meta { color: var(--muted); margin-top: 4px; font-size: 13px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 14px; }
+  @media (max-width: 720px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi { background: var(--bg); border-left: 3px solid var(--brand-gold); padding: 10px 12px; border-radius: 4px; }
+  .kpi .l { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .kpi .v { font-size: 17px; font-weight: 700; color: var(--brand-navy); margin-top: 2px;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+
+  /* Contacts editor */
+  .contact-row { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.5fr 24px; gap: 8px; align-items: center;
+    padding: 6px 0; }
+  .contact-row input { padding: 6px 8px; border: 1px solid var(--border); border-radius: 5px; font-size: 13px; font-family: inherit; }
+  .contact-row .remove-btn { background: transparent; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; }
+  .contact-row .remove-btn:hover { color: var(--bad); }
+  .contact-add { background: transparent; border: 1px dashed var(--border); color: var(--brand-accent);
+    padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; margin-top: 6px; }
+  .contact-row .col-h { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+
+  .footer {
+    background: #0a1c34; color: #c9d2e0; padding: 24px 32px;
+    margin-top: 30px; font-size: 12px;
+  }
+  .footer .advisors-print { display: none; }
+  .footer .disclaimer { font-size: 11px; line-height: 1.55; color: #99a4b8; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.1); margin-top: 14px; }
+
+  .alert {
+    padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-bottom: 12px;
+  }
+  .alert.warn { background: #fff7e0; border-left: 4px solid var(--brand-gold); color: #6b5006; }
+  .alert.info { background: #e7f2fc; border-left: 4px solid var(--brand-accent); color: #0d3a66; }
+
+  /* ----- PRINT STYLES ----- */
+  @media print {
+    @page { size: letter; margin: 0.5in; }
+    body { background: #fff !important; font-size: 11px; }
+
+    /* Hide everything that's input / interactive */
+    header.app-header, .actions, .tabs,
+    .no-print, .input-section,
+    .table-wrap, .amort-section,
+    .contact-edit-section,
+    .contact-add { display: none !important; }
+
+    /* Show print-only elements */
+    .print-banner { display: block !important; padding: 12px 0 16px; border-bottom: 3px solid #c9a227; margin-bottom: 14px; }
+    .print-banner .brand { font-size: 18px; font-weight: 700; color: #0b2545; letter-spacing: 0.4px; }
+    .print-banner .brand-sub { font-size: 11px; color: #5b6677; margin-top: 2px; }
+    .print-banner .date { font-size: 11px; color: #5b6677; }
+
+    main { padding: 0; max-width: 100%; }
+    .grid { grid-template-columns: 1fr 1fr; gap: 14px; }
+    .card { box-shadow: none; border: 1px solid #d6dbe3; break-inside: avoid; margin-bottom: 12px; }
+    .card-header { background: #0b2545 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; padding: 8px 12px; font-size: 11px; }
+    .card-body { padding: 12px; }
+    .summary-row.highlight { background: #fffbe6 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .kpi { background: #f4f6fa !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+    /* Charts: ensure they render */
+    .charts-grid { grid-template-columns: 1fr 1fr; }
+    .chart-wrap { height: 230px; page-break-inside: avoid; }
+    canvas { max-width: 100% !important; height: auto !important; }
+
+    /* Footer / contacts on print */
+    .footer { background: #fff !important; color: #1a1f2c !important; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+      padding: 14px 0 0; margin-top: 18px; border-top: 2px solid #0b2545; }
+    .footer .advisors { display: none !important; }
+    .footer .advisors-print { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .footer .advisors-print .advisor { font-size: 10.5px; line-height: 1.4; }
+    .footer .advisors-print .name { font-weight: 700; color: #0b2545; }
+    .footer .advisors-print .title { color: #c9a227; font-size: 9.5px; text-transform: uppercase; }
+    .footer .disclaimer { color: #5b6677 !important; border-top-color: #d6dbe3 !important; }
+
+    /* Page breaks */
+    .pb-before { break-before: page; page-break-before: always; }
+    h1, h2, h3 { break-after: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Print-only banner with property name + date -->
+<div class="print-banner">
+  <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+    <div>
+      <div class="brand">DTCRE — Owner Acquisition &amp; Financing Model</div>
+      <div class="brand-sub" id="printPropertyTitle">Property Underwriting Summary</div>
+    </div>
+    <div class="date" id="printDate"></div>
+  </div>
+</div>
+
+<header class="app-header no-print">
+  <div class="row">
+    <div>
+      <h1>Owner Acquisition &amp; Financing Model</h1>
+      <div class="sub">Underwriting calculator for owner-occupied commercial real estate</div>
+    </div>
+    <div class="actions">
+      <button onclick="resetAll()" title="Clear all inputs">Clear</button>
+      <button class="primary" onclick="window.print()" title="Print or save as PDF">Print / PDF</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- HERO: shown on screen + print -->
+  <div class="card hero-card">
+    <div class="hero-title" id="heroTitle">Property</div>
+    <div class="hero-meta" id="heroMeta">—</div>
+    <div class="kpis">
+      <div class="kpi"><div class="l">Purchase Price</div><div class="v" id="kpi_price">—</div></div>
+      <div class="kpi"><div class="l">Loan Amount</div><div class="v" id="kpi_loan">—</div></div>
+      <div class="kpi"><div class="l">Cash Required</div><div class="v" id="kpi_cash">—</div></div>
+      <div class="kpi"><div class="l">Monthly Payment</div><div class="v" id="kpi_pmt">—</div></div>
+    </div>
+  </div>
+
+  <!-- INPUTS + SUMMARY GRID -->
+  <div class="grid">
+
+    <!-- LEFT: INPUTS (hidden on print) -->
+    <div class="input-section">
+
+      <div class="card">
+        <div class="card-header">Property Information</div>
+        <div class="card-body">
+          <div class="field"><label>Property Name</label><input type="text" id="propName" value="123 Main St" /></div>
+          <div class="field"><label>Address</label><input type="text" id="propAddress" value="123 Main St" placeholder="Street address" /></div>
+          <div class="field"><label>City</label><input type="text" id="propCity" placeholder="City" /></div>
+          <div class="field"><label>State / Province</label><input type="text" id="propState" placeholder="State" /></div>
+          <div class="field"><label>Zip Code</label><input type="text" id="propZip" placeholder="Zip" /></div>
+          <div class="field"><label>County</label><input type="text" id="propCounty" placeholder="County" /></div>
+          <div class="field"><label>Property Type</label><input type="text" id="propType" placeholder="e.g., Industrial" /></div>
+          <div class="field"><label>Sub-Property Type</label><input type="text" id="propSubType" placeholder="e.g., Warehouse" /></div>
+          <div class="field"><label>Gross Leasable Area</label>
+            <div class="input-wrap with-suffix"><input type="number" id="gla" min="0" step="1" placeholder="0" /><span class="suffix">SF</span></div></div>
+          <div class="field"><label>Buildings</label><input type="number" id="buildings" min="0" step="1" placeholder="0" /></div>
+          <div class="field"><label>Floors</label><input type="number" id="floors" min="0" step="1" placeholder="0" /></div>
+          <div class="field"><label>Year Built</label><input type="number" id="yearBuilt" min="1800" max="2100" step="1" /></div>
+          <div class="field"><label>Year Renovated</label><input type="text" id="yearReno" placeholder="N/A" /></div>
+          <div class="field"><label>Parking Stalls</label><input type="number" id="parking" min="0" step="1" placeholder="0" /></div>
+          <div class="field"><label>Lot Size</label>
+            <div class="input-wrap with-suffix"><input type="number" id="lot" min="0" step="0.01" placeholder="0" /><span class="suffix">acres</span></div></div>
+          <div class="field"><label>Analysis Begin Month</label><input type="month" id="beginMonth" value="2026-01" /></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">Acquisition Assumptions</div>
+        <div class="card-body">
+          <div class="field"><label>Asking Price</label>
+            <div class="input-wrap with-prefix"><span class="prefix">$</span><input type="number" id="askingPrice" min="0" step="1000" value="1000000" /></div></div>
+          <div class="field"><label>Offer Price</label>
+            <div class="input-wrap with-prefix"><span class="prefix">$</span><input type="number" id="offerPrice" min="0" step="1000" value="950000" /></div></div>
+          <div class="field"><label>Closing Costs</label>
+            <div class="input-wrap with-suffix"><input type="number" id="closingPct" min="0" max="100" step="0.1" value="1.0" /><span class="suffix">%</span></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">Loan Assumptions</div>
+        <div class="card-body">
+          <div class="field"><label>Loan Sizing Method</label>
+            <select id="loanMethod">
+              <option value="ltv" selected>LTV × Offer Price</option>
+              <option value="manual">Manual (lender-quoted amount)</option>
+            </select>
+          </div>
+          <div class="field"><label>LTV</label>
+            <div class="input-wrap with-suffix"><input type="number" id="ltv" min="0" max="100" step="0.5" value="75" /><span class="suffix">%</span></div></div>
+          <div class="field" id="manualLoanField" style="display:none;"><label>Loan Amount (manual)</label>
+            <div class="input-wrap with-prefix"><span class="prefix">$</span><input type="number" id="loanAmountManual" min="0" step="1000" value="0" /></div></div>
+          <div class="field"><label>Loan Fee</label>
+            <div class="input-wrap with-suffix"><input type="number" id="loanFeePct" min="0" step="0.1" value="1.0" /><span class="suffix">%</span></div></div>
+          <div class="field"><label>Interest Rate</label>
+            <div class="input-wrap with-suffix"><input type="number" id="rate" min="0" step="0.05" value="6.5" /><span class="suffix">%</span></div></div>
+          <div class="field"><label>Amortization</label>
+            <div class="input-wrap with-suffix"><input type="number" id="amortYears" min="1" step="0.5" value="25" /><span class="suffix">years</span></div></div>
+          <div class="field"><label>Loan Term</label>
+            <div class="input-wrap with-suffix"><input type="number" id="termYears" min="1" step="0.5" value="5" /><span class="suffix">years</span></div></div>
+          <div class="field"><label>Interest-Only Period</label>
+            <div class="input-wrap with-suffix"><input type="number" id="ioMos" min="0" step="1" value="0" /><span class="suffix">months</span></div></div>
+          <div class="field"><label>DSCR (minimum)</label>
+            <input type="number" id="dscr" min="0" step="0.05" value="1.25" /></div>
+          <div class="field"><label>Day Count Method</label>
+            <select id="dayCount">
+              <option value="30/360" selected>30/360</option>
+              <option value="Actual/365">Actual/365</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">Tax Assumptions</div>
+        <div class="card-body">
+          <div class="alert info">Leave blank to skip property tax calculations. Millage is per $1,000 of assessed value.</div>
+          <div class="field"><label>Current Assessed Value</label>
+            <div class="input-wrap with-prefix"><span class="prefix">$</span><input type="number" id="taxCurAssessed" min="0" step="1000" placeholder="0" /></div></div>
+          <div class="field"><label>Assumed Assessed Value</label>
+            <div class="input-wrap with-prefix"><span class="prefix">$</span><input type="number" id="taxAssumedAssessed" min="0" step="1000" placeholder="0" /></div></div>
+          <div class="field"><label>Taxable %</label>
+            <div class="input-wrap with-suffix"><input type="number" id="taxablePct" min="0" max="100" step="1" placeholder="0" /><span class="suffix">%</span></div></div>
+          <div class="field"><label>Millage Rate</label>
+            <div class="input-wrap with-suffix"><input type="number" id="millage" min="0" step="0.001" placeholder="0" /><span class="suffix">/ $1,000</span></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">Other Costs (Annual)</div>
+        <div class="card-body">
+          <div class="field"><label>Insurance / Year</label>
+            <div class="input-wrap with-prefix"><span class="prefix">$</span><input type="number" id="insurance" min="0" step="100" placeholder="0" /></div></div>
+          <div class="field"><label>Other Costs / Year</label>
+            <div class="input-wrap with-prefix"><span class="prefix">$</span><input type="number" id="otherCosts" min="0" step="100" placeholder="0" /></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: OUTPUTS -->
+    <div class="output-section">
+
+      <div class="card">
+        <div class="card-header">Purchase Summary</div>
+        <div class="card-body">
+          <div class="summary-row"><span class="label">Purchase Price</span><span class="value" id="out_price">—</span></div>
+          <div class="summary-row"><span class="label">Closing Costs</span><span class="value" id="out_closing">—</span></div>
+          <div class="summary-row"><span class="label">Total Acquisition Cost</span><span class="value" id="out_totalAcq">—</span></div>
+          <div class="summary-row"><span class="label">Loan Proceeds (net of fee)</span><span class="value" id="out_loanProceeds">—</span></div>
+          <div class="summary-row"><span class="label">Loan Fee</span><span class="value" id="out_fee">—</span></div>
+          <div class="summary-row highlight"><span class="label">Cash Required at Close</span><span class="value" id="out_cashReq">—</span></div>
+          <div id="loanWarning"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">Loan Summary</div>
+        <div class="card-body">
+          <div class="summary-row"><span class="label">Loan Amount</span><span class="value" id="out_loanAmt">—</span></div>
+          <div class="summary-row"><span class="label">Loan-to-Value (vs offer)</span><span class="value" id="out_ltvActual">—</span></div>
+          <div class="summary-row"><span class="label">Amortization</span><span class="value" id="out_amort">—</span></div>
+          <div class="summary-row"><span class="label">Loan Term</span><span class="value" id="out_term">—</span></div>
+          <div class="summary-row"><span class="label">Interest-Only Period</span><span class="value" id="out_io">—</span></div>
+          <div class="summary-row"><span class="label">Interest Rate</span><span class="value" id="out_rate">—</span></div>
+          <div class="summary-row highlight"><span class="label">Monthly Payment</span><span class="value" id="out_monthlyPmt">—</span></div>
+          <div class="summary-row"><span class="label">Annual Payment</span><span class="value" id="out_annualPmt">—</span></div>
+          <div class="summary-row"><span class="label">Loan Payoff at Maturity</span><span class="value" id="out_payoff">—</span></div>
+          <div class="summary-row"><span class="label">Total Interest + Fees Paid</span><span class="value" id="out_totalInterest">—</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">Cash Flow to Meet Loan Requirements</div>
+        <div class="card-body">
+          <div class="summary-row"><span class="label">Min DSCR</span><span class="value" id="out_dscr">—</span></div>
+          <div class="summary-row highlight"><span class="label">Monthly EBITDA Required (debt only)</span><span class="value" id="out_monthlyEbitda">—</span></div>
+          <div class="summary-row"><span class="label">Annual EBITDA Required (debt only)</span><span class="value" id="out_annualEbitda">—</span></div>
+          <div class="summary-row"><span class="label">Current Tax Bill (Annual)</span><span class="value" id="out_curTax">—</span></div>
+          <div class="summary-row"><span class="label">Assumed Tax Bill (Annual)</span><span class="value" id="out_propTax">—</span></div>
+          <div class="summary-row"><span class="label">Insurance (Annual)</span><span class="value" id="out_ins">—</span></div>
+          <div class="summary-row"><span class="label">Other Costs (Annual)</span><span class="value" id="out_oth">—</span></div>
+          <div class="summary-row"><span class="label">Total Annual Property Costs</span><span class="value" id="out_totalPropCosts">—</span></div>
+          <div class="summary-row highlight"><span class="label">Monthly EBITDA Required (incl. property costs)</span><span class="value" id="out_monthlyAll">—</span></div>
+          <div class="summary-row highlight"><span class="label">Annual EBITDA Required (incl. property costs)</span><span class="value" id="out_annualAll">—</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- VISUAL ANALYSIS -->
+  <div class="card">
+    <div class="card-header">Visual Analysis</div>
+    <div class="card-body">
+      <div class="charts-grid">
+        <div>
+          <div class="chart-title">Cash Required Breakdown</div>
+          <div class="chart-wrap"><canvas id="chartCash"></canvas></div>
+        </div>
+        <div>
+          <div class="chart-title">Annual EBITDA Requirements</div>
+          <div class="chart-wrap"><canvas id="chartEbitda"></canvas></div>
+        </div>
+        <div>
+          <div class="chart-title">Loan Balance Over Time</div>
+          <div class="chart-wrap"><canvas id="chartBalance"></canvas></div>
+        </div>
+        <div>
+          <div class="chart-title">Principal vs Interest (Annual)</div>
+          <div class="chart-wrap"><canvas id="chartPI"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AMORTIZATION SCHEDULE -->
+  <div class="card amort-section">
+    <div class="card-header">Amortization Schedule</div>
+    <div class="tabs">
+      <div class="tab active" data-view="monthly" onclick="switchTab('monthly')">Monthly</div>
+      <div class="tab" data-view="annual" onclick="switchTab('annual')">Annual Summary</div>
+    </div>
+    <div class="card-body" style="padding-top: 12px;">
+      <div class="table-wrap">
+        <table class="amort">
+          <thead>
+            <tr>
+              <th>Period</th><th>Year</th><th>Date</th>
+              <th>Start Bal</th><th>Payment</th><th>Interest</th>
+              <th>Principal</th><th>Payoff</th><th>End Bal</th>
+            </tr>
+          </thead>
+          <tbody id="amortBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTACTS EDITOR -->
+  <div class="card contact-edit-section">
+    <div class="card-header">Investment Advisor Contacts</div>
+    <div class="card-body">
+      <div class="contact-row" style="border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 6px;">
+        <div class="col-h">Name</div><div class="col-h">Title</div><div class="col-h">Phone</div><div class="col-h">Email</div><div></div>
+      </div>
+      <div id="contactsList"></div>
+      <button class="contact-add" onclick="addContact()">+ Add advisor</button>
+    </div>
+  </div>
+
+</main>
+
+<div class="footer">
+  <div class="advisors-print" id="advisorsPrint"></div>
+  <div class="disclaimer">
+    <strong>Disclaimer:</strong> DTCRE and its affiliates do not provide tax, legal, investment, or accounting advice.
+    This material has been prepared for informational purposes only, and is not intended to provide,
+    and should not be relied on for, tax, legal or accounting advice.
+    You should consult your own tax, legal and accounting advisors before engaging in any transaction.
+  </div>
+</div>
+
+<script>
+//-------------------- Helpers --------------------
+const $ = id => document.getElementById(id);
+const num = id => { const v = parseFloat($(id).value); return isNaN(v) ? 0 : v; };
+const numOrNull = id => {
+  const raw = $(id).value;
+  if (raw === '' || raw === null || raw === undefined) return null;
+  const v = parseFloat(raw); return isNaN(v) ? null : v;
+};
+const fmt$ = v => {
+  if (!isFinite(v)) return '—';
+  const s = v < 0 ? '-' : ''; const a = Math.abs(v);
+  return s + '$' + a.toLocaleString('en-US', { maximumFractionDigits: 0 });
+};
+const fmt$d = v => {
+  if (!isFinite(v)) return '—';
+  const s = v < 0 ? '-' : ''; const a = Math.abs(v);
+  return s + '$' + a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
+const fmtPct = v => isFinite(v) ? (v * 100).toFixed(2) + '%' : '—';
+
+function PMT(rate, nper, pv) { if (rate === 0) return -pv / nper; return -(pv * rate) / (1 - Math.pow(1 + rate, -nper)); }
+function endOfMonth(year, monthIdx) { return new Date(year, monthIdx + 1, 0); }
+function fmtDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+//-------------------- Contacts --------------------
+const DEFAULT_CONTACTS = [
+  { name: '', title: 'Advisor', phone: '', email: '' },
+  { name: '', title: 'Advisor', phone: '', email: '' },
+  { name: '', title: 'Advisor', phone: '', email: '' },
+];
+let contacts = JSON.parse(JSON.stringify(DEFAULT_CONTACTS));
+
+function renderContacts() {
+  const wrap = $('contactsList');
+  wrap.innerHTML = '';
+  contacts.forEach((c, i) => {
+    const row = document.createElement('div');
+    row.className = 'contact-row';
+    row.innerHTML = `
+      <input type="text" placeholder="Name" value="${escapeHtml(c.name)}" data-i="${i}" data-k="name" />
+      <input type="text" placeholder="Title" value="${escapeHtml(c.title)}" data-i="${i}" data-k="title" />
+      <input type="text" placeholder="Phone" value="${escapeHtml(c.phone)}" data-i="${i}" data-k="phone" />
+      <input type="email" placeholder="Email" value="${escapeHtml(c.email)}" data-i="${i}" data-k="email" />
+      <button class="remove-btn" onclick="removeContact(${i})" title="Remove">&times;</button>
+    `;
+    wrap.appendChild(row);
+  });
+  wrap.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('input', e => {
+      const i = parseInt(e.target.dataset.i, 10);
+      const k = e.target.dataset.k;
+      contacts[i][k] = e.target.value;
+      renderPrintAdvisors();
+    });
+  });
+  renderPrintAdvisors();
+}
+function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function addContact() { contacts.push({ name: '', title: 'Advisor', phone: '', email: '' }); renderContacts(); }
+function removeContact(i) { contacts.splice(i, 1); renderContacts(); }
+function renderPrintAdvisors() {
+  $('advisorsPrint').innerHTML = contacts.filter(c => (c.name || c.email)).map(c => `
+    <div class="advisor">
+      <div class="name">${escapeHtml(c.name)}</div>
+      <div class="title">${escapeHtml(c.title)}</div>
+      <div>${escapeHtml(c.phone)}</div>
+      <div>${escapeHtml(c.email)}</div>
+    </div>
+  `).join('');
+}
+
+//-------------------- Core calculation --------------------
+let lastSchedule = [];
+let charts = {};
+
+function calculate() {
+  const askingPrice = num('askingPrice');
+  const offerPrice = num('offerPrice');
+  const closingPct = num('closingPct') / 100;
+  const ltvPct = num('ltv') / 100;
+  const loanMethod = $('loanMethod').value;
+  const manualLoan = num('loanAmountManual');
+  const loanFeePct = num('loanFeePct') / 100;
+  const rate = num('rate') / 100;
+  const amortYears = Math.max(0.5, num('amortYears'));
+  const termYears = Math.max(0.5, num('termYears'));
+  const amortMos = Math.round(amortYears * 12);
+  const termMos = Math.round(termYears * 12);
+  const ioMos = Math.max(0, Math.round(num('ioMos')));
+  const dscr = num('dscr');
+  const dayCount = $('dayCount').value;
+  const insurance = num('insurance');
+  const otherCosts = num('otherCosts');
+
+  const curAssessed = numOrNull('taxCurAssessed');
+  const assumedAssessed = numOrNull('taxAssumedAssessed');
+  const taxablePct = numOrNull('taxablePct');
+  const millage = numOrNull('millage');
+
+  const loanAmount = loanMethod === 'ltv' ? ltvPct * offerPrice : manualLoan;
+  $('manualLoanField').style.display = loanMethod === 'manual' ? '' : 'none';
+
+  const closingCosts = closingPct * offerPrice;
+  const totalAcq = offerPrice + closingCosts;
+  const loanFee = loanFeePct * loanAmount;
+  const loanProceedsNet = loanAmount - loanFee;
+  const cashRequired = totalAcq - loanProceedsNet;
+
+  let warn = '';
+  if (loanAmount > offerPrice) {
+    warn = `<div class="alert warn">Loan amount (${fmt$(loanAmount)}) exceeds the offer price (${fmt$(offerPrice)}). Verify with the lender.</div>`;
+  } else if (loanAmount > totalAcq) {
+    warn = `<div class="alert warn">Loan exceeds total acquisition cost — borrower receives net cash at closing.</div>`;
+  }
+  $('loanWarning').innerHTML = warn;
+
+  const ratePerMo = rate / 12;
+  const amortPmt = PMT(ratePerMo, amortMos, -loanAmount);
+  const ioPmt = loanAmount * ratePerMo;
+
+  const bm = $('beginMonth').value || '2026-01';
+  const [by, bmnth] = bm.split('-').map(x => parseInt(x, 10));
+  const fundDate = new Date(by, bmnth - 1, 0);
+  let curBalance = loanAmount;
+  const schedule = [];
+  schedule.push({ period: 0, year: 0, date: fundDate,
+    startBal: 0, payment: 0, interest: 0, principal: 0, payoff: 0, endBal: loanAmount });
+
+  let totalInterest = 0;
+  let payoffAtMaturity = 0;
+
+  for (let p = 1; p <= termMos; p++) {
+    const date = endOfMonth(by, bmnth - 1 + (p - 1));
+    const yearNum = Math.ceil(p / 12);
+    const startBal = curBalance;
+    let interest, payment, principal;
+    if (dayCount === '30/360') {
+      interest = startBal * rate / 360 * 30;
+    } else {
+      const daysInMo = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+      interest = startBal * rate / 365 * daysInMo;
+    }
+    if (p <= ioMos) { payment = ioPmt; principal = 0; }
+    else {
+      const remainAmort = amortMos + ioMos - (p - 1);
+      payment = PMT(ratePerMo, remainAmort, -startBal);
+      principal = payment - interest;
+    }
+    let payoff = 0;
+    if (p === termMos) { payoff = startBal - principal; payoffAtMaturity = payoff; }
+    const endBal = startBal - principal - payoff;
+    totalInterest += interest;
+    schedule.push({ period: p, year: yearNum, date, startBal, payment, interest, principal, payoff, endBal });
+    curBalance = endBal;
+  }
+
+  let propTax = null, curTaxBill = null;
+  if (assumedAssessed != null && taxablePct != null && millage != null) {
+    propTax = assumedAssessed * (taxablePct / 100) * (millage / 1000);
+  }
+  if (curAssessed != null && taxablePct != null && millage != null) {
+    curTaxBill = curAssessed * (taxablePct / 100) * (millage / 1000);
+  }
+
+  let maxMonthlyPmt = 0;
+  for (const r of schedule) if (r.period >= 1) maxMonthlyPmt = Math.max(maxMonthlyPmt, r.payment);
+  const annualDS = maxMonthlyPmt * 12;
+  const monthlyEbitda = maxMonthlyPmt * dscr;
+  const annualEbitda = monthlyEbitda * 12;
+
+  const totalPropCosts = (propTax || 0) + insurance + otherCosts;
+  const monthlyAll = monthlyEbitda + totalPropCosts / 12;
+  const annualAll = annualEbitda + totalPropCosts;
+
+  const name = $('propName').value || 'Property';
+  const addr = [$('propAddress').value, $('propCity').value, $('propState').value, $('propZip').value].filter(x=>x).join(', ');
+  const meta = [$('propType').value, $('propSubType').value].filter(x=>x).join(' / ');
+  const gla = num('gla');
+  $('heroTitle').textContent = name;
+  $('heroMeta').innerHTML = `${escapeHtml(addr)} ${meta ? '• ' + escapeHtml(meta) : ''} ${gla ? '• ' + gla.toLocaleString() + ' SF' : ''}`;
+  $('printPropertyTitle').textContent = name + (addr ? ' — ' + addr : '');
+  $('printDate').textContent = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+  $('kpi_price').textContent = fmt$(offerPrice);
+  $('kpi_loan').textContent = fmt$(loanAmount);
+  $('kpi_cash').textContent = fmt$(cashRequired);
+  $('kpi_pmt').textContent = fmt$(maxMonthlyPmt);
+
+  $('out_price').textContent = fmt$(offerPrice);
+  $('out_closing').textContent = fmt$(closingCosts);
+  $('out_totalAcq').textContent = fmt$(totalAcq);
+  $('out_loanProceeds').textContent = fmt$(loanProceedsNet);
+  $('out_fee').textContent = fmt$(loanFee);
+  $('out_cashReq').textContent = fmt$(cashRequired);
+
+  $('out_loanAmt').textContent = fmt$(loanAmount);
+  $('out_ltvActual').textContent = offerPrice > 0 ? fmtPct(loanAmount / offerPrice) : '—';
+  $('out_amort').textContent = `${amortYears} yrs (${amortMos} mos)`;
+  $('out_term').textContent = `${termYears} yrs (${termMos} mos)`;
+  $('out_io').textContent = `${ioMos} mos`;
+  $('out_rate').textContent = (rate * 100).toFixed(3) + '%';
+  $('out_monthlyPmt').textContent = fmt$d(maxMonthlyPmt);
+  $('out_annualPmt').textContent = fmt$d(annualDS);
+  $('out_payoff').textContent = fmt$d(payoffAtMaturity);
+  $('out_totalInterest').textContent = fmt$d(totalInterest + loanFee);
+
+  $('out_dscr').textContent = dscr.toFixed(2) + 'x';
+  $('out_monthlyEbitda').textContent = fmt$d(monthlyEbitda);
+  $('out_annualEbitda').textContent = fmt$d(annualEbitda);
+  $('out_curTax').textContent = curTaxBill != null ? fmt$d(curTaxBill) : 'N/A';
+  $('out_propTax').textContent = propTax != null ? fmt$d(propTax) : 'N/A';
+  $('out_ins').textContent = fmt$(insurance);
+  $('out_oth').textContent = fmt$(otherCosts);
+  $('out_totalPropCosts').textContent = fmt$(totalPropCosts);
+  $('out_monthlyAll').textContent = fmt$d(monthlyAll);
+  $('out_annualAll').textContent = fmt$d(annualAll);
+
+  lastSchedule = schedule;
+  renderSchedule();
+  renderCharts({
+    cashRequired, loanProceedsNet, loanFee, closingCosts, offerPrice,
+    annualDS, propTax: propTax || 0, insurance, otherCosts, schedule
+  });
+}
+
+let currentView = 'monthly';
+function switchTab(view) {
+  currentView = view;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+  renderSchedule();
+}
+function renderSchedule() {
+  const tbody = $('amortBody');
+  if (!lastSchedule.length) { tbody.innerHTML = ''; return; }
+  if (currentView === 'monthly') {
+    tbody.innerHTML = lastSchedule.map(r => {
+      const isYearEnd = r.period > 0 && r.period % 12 === 0;
+      return `<tr class="${isYearEnd ? 'year-end' : ''}">
+        <td>${r.period}</td><td>${r.year || '—'}</td><td>${fmtDate(r.date)}</td>
+        <td>${fmt$d(r.startBal)}</td><td>${fmt$d(r.payment)}</td><td>${fmt$d(r.interest)}</td>
+        <td>${fmt$d(r.principal)}</td><td>${fmt$d(r.payoff)}</td><td>${fmt$d(r.endBal)}</td>
+      </tr>`;
+    }).join('');
+  } else {
+    const byYear = {};
+    for (const r of lastSchedule) {
+      if (r.period === 0) continue;
+      if (!byYear[r.year]) byYear[r.year] = { year: r.year, payment: 0, interest: 0, principal: 0, payoff: 0, startBal: r.startBal, endBal: r.endBal, dateLast: r.date };
+      const y = byYear[r.year];
+      y.payment += r.payment; y.interest += r.interest; y.principal += r.principal;
+      y.payoff += r.payoff; y.endBal = r.endBal; y.dateLast = r.date;
+    }
+    tbody.innerHTML = Object.values(byYear).map(y => `<tr>
+      <td>—</td><td>${y.year}</td><td>${fmtDate(y.dateLast)}</td>
+      <td>${fmt$d(y.startBal)}</td><td>${fmt$d(y.payment)}</td><td>${fmt$d(y.interest)}</td>
+      <td>${fmt$d(y.principal)}</td><td>${fmt$d(y.payoff)}</td><td>${fmt$d(y.endBal)}</td>
+    </tr>`).join('');
+  }
+}
+
+function destroyChart(name) { if (charts[name]) { charts[name].destroy(); charts[name] = null; } }
+const COLORS = {
+  navy: '#0b2545', blue: '#13315c', accent: '#1d6fb8', gold: '#c9a227',
+  good: '#137a3d', muted: '#5b6677', interest: '#b3261e'
+};
+
+function renderCharts(d) {
+  const fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif';
+  Chart.defaults.font.family = fontFamily;
+  Chart.defaults.color = '#5b6677';
+
+  destroyChart('cash');
+  charts.cash = new Chart($('chartCash'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Down Payment (toward purchase)', 'Closing Costs', 'Loan Fee'],
+      datasets: [{
+        data: [Math.max(0, d.offerPrice - d.loanProceedsNet), d.closingCosts, d.loanFee],
+        backgroundColor: [COLORS.navy, COLORS.gold, COLORS.accent],
+        borderWidth: 2, borderColor: '#fff'
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 10, font: { size: 11 } } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: $${ctx.parsed.toLocaleString('en-US', {maximumFractionDigits:0})}` } }
+      },
+      cutout: '58%'
+    }
+  });
+
+  destroyChart('ebitda');
+  charts.ebitda = new Chart($('chartEbitda'), {
+    type: 'bar',
+    data: {
+      labels: ['Annual Requirements'],
+      datasets: [
+        { label: 'Debt Service', data: [d.annualDS], backgroundColor: COLORS.navy },
+        { label: 'Property Tax', data: [d.propTax], backgroundColor: COLORS.gold },
+        { label: 'Insurance', data: [d.insurance], backgroundColor: COLORS.accent },
+        { label: 'Other Costs', data: [d.otherCosts], backgroundColor: COLORS.muted },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      scales: {
+        x: { stacked: true, ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'k' } },
+        y: { stacked: true }
+      },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 10, font: { size: 11 } } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: $${ctx.parsed.x.toLocaleString('en-US', {maximumFractionDigits:0})}` } }
+      }
+    }
+  });
+
+  destroyChart('balance');
+  const labels = d.schedule.filter(r => r.period >= 0).map(r => r.period === 0 ? 'Start' : `Mo ${r.period}`);
+  const balances = d.schedule.filter(r => r.period >= 0).map(r => r.endBal);
+  charts.balance = new Chart($('chartBalance'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Outstanding Balance', data: balances,
+        borderColor: COLORS.navy, backgroundColor: 'rgba(11, 37, 69, 0.08)',
+        borderWidth: 2, fill: true, tension: 0.15, pointRadius: 0
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { ticks: { maxTicksLimit: 8, font: { size: 10 } } },
+        y: { ticks: { callback: v => '$' + (v/1000000).toFixed(2) + 'M', font: { size: 10 } }, beginAtZero: false }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` Balance: $${ctx.parsed.y.toLocaleString('en-US', {maximumFractionDigits:0})}` } }
+      }
+    }
+  });
+
+  destroyChart('pi');
+  const byYear = {};
+  for (const r of d.schedule) {
+    if (r.period === 0) continue;
+    if (!byYear[r.year]) byYear[r.year] = { year: r.year, principal: 0, interest: 0, payoff: 0 };
+    byYear[r.year].principal += r.principal;
+    byYear[r.year].interest += r.interest;
+    byYear[r.year].payoff += r.payoff;
+  }
+  const yearArr = Object.values(byYear);
+  charts.pi = new Chart($('chartPI'), {
+    type: 'bar',
+    data: {
+      labels: yearArr.map(y => `Yr ${y.year}`),
+      datasets: [
+        { label: 'Interest', data: yearArr.map(y => y.interest), backgroundColor: COLORS.interest },
+        { label: 'Principal', data: yearArr.map(y => y.principal), backgroundColor: COLORS.navy },
+        { label: 'Balloon', data: yearArr.map(y => y.payoff), backgroundColor: COLORS.gold },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true },
+        y: { stacked: true, ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'k', font: { size: 10 } } }
+      },
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 10, font: { size: 11 } } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: $${ctx.parsed.y.toLocaleString('en-US', {maximumFractionDigits:0})}` } }
+      }
+    }
+  });
+}
+
+function resetAll() {
+  if (!confirm('Clear all inputs?')) return;
+  document.querySelectorAll('.input-section input').forEach(el => el.value = '');
+  $('loanMethod').value = 'ltv';
+  $('dayCount').value = '30/360';
+  $('beginMonth').value = '2026-01';
+  $('closingPct').value = 1.0;
+  $('ltv').value = 75;
+  $('loanFeePct').value = 0;
+  $('rate').value = 6.5;
+  $('amortYears').value = 25;
+  $('termYears').value = 5;
+  $('ioMos').value = 0;
+  $('dscr').value = 1.25;
+  calculate();
+}
+
+document.querySelectorAll('input, select').forEach(el => {
+  if (el.closest('.contact-edit-section')) return;
+  el.addEventListener('input', calculate);
+  el.addEventListener('change', calculate);
+});
+
+renderContacts();
+calculate();
+</script>
+</body>
+</html>
